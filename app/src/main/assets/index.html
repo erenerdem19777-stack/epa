@@ -113,7 +113,7 @@ body[data-ws=saha] .top{background:linear-gradient(180deg,#0f2a1c,#111 70%)}
     <span class="sync" id="who" style="margin-left:0"></span><button class="hbtn ws" id="wsBtn" type="button">Saha’ya geç</button><button class="hbtn" id="lockBtn" type="button">Kilitle</button>
   </div>
   <nav id="nav">
-    <a href="#panel">Panel</a><a href="#oyuncular">Oyuncular</a><a href="#antrenman">Antrenman</a><a href="#odemeler">Ödemeler</a><a href="#muhasebe">Muhasebe</a><a href="#yoklama">Yoklama</a><a href="#performans">Performans</a><a href="#esitle">Eşitle</a><a href="#ayarlar">Ayarlar</a>
+    <a href="#panel">Panel</a><a href="#oyuncular">Oyuncular</a><a href="#antrenman">Antrenman</a><a href="#sakatlik">Sakatlık</a><a href="#odemeler">Ödemeler</a><a href="#muhasebe">Muhasebe</a><a href="#yoklama">Yoklama</a><a href="#performans">Performans</a><a href="#esitle">Eşitle</a><a href="#ayarlar">Ayarlar</a>
   </nav>
 </header>
 <main id="view"></main>
@@ -181,7 +181,7 @@ function loadLocal(){COLS.forEach(c=>S[c]={});S.settings={...DEF};S.deleted={};c
   S.settings=stripAuth(S.settings)}
 function saveLocal(){lsSet(lk(),S)}
 function wsCount(w){if(w===WS)return Object.values(S.players).filter(p=>(p.status||'Aktif')==='Aktif').length;const d=lsGet(lk(w),null);return d?Object.values(d.players||{}).filter(p=>(p.status||'Aktif')==='Aktif').length:0}
-async function switchWS(w){if(w===WS&&WSCHOSEN)return;if(!cloud)saveLocal();WS=w;try{sessionStorage.setItem('epa-ws',w)}catch(e){}SYNC=lsGet(syncKey(),null)||{lastSent:'',received:[]};
+async function switchWS(w){if(w===WS&&WSCHOSEN)return;if(w!==WS){UI.sk='liste';UI.an='seans';UI.lP=''}if(!cloud)saveLocal();WS=w;try{sessionStorage.setItem('epa-ws',w)}catch(e){}SYNC=lsGet(syncKey(),null)||{lastSent:'',received:[]};
   if(cloud){COLS.forEach(c=>S[c]={});S.settings={...DEF};S.deleted={};subscribeWS()}else loadLocal()}
 async function writeDoc(col,id,obj){if(cloud){try{await db.collection(cpath(col)).doc(id).set(obj)}catch(e){toast(e?.code==='quota_exceeded'?'Depolama sınırı doldu':'Kaydedilemedi: '+(e?.message||e))}}}
 async function put(col,id,obj){
@@ -731,24 +731,21 @@ function antrenmanView(){
   }
   if(tab==='arac'){
     const A=active(),hp=UI.hP&&S.players[UI.hP]?S.players[UI.hP]:null,age=hp&&hp.birth?Math.floor(ageAt(hp.birth)):(num(UI.hAge)||14),rest=num(UI.hRest),hrmax=Math.round(208-0.7*age);
-    const fp=UI.fP&&S.players[UI.fP]?S.players[UI.fP]:null,fv=fp?fvProfile(fp):null;const R=Object.values(S.rtp).sort((a,b)=>(a.status==='Tamamlandı')-(b.status==='Tamamlandı')||b.start.localeCompare(a.start));
+    const fp=UI.fP&&S.players[UI.fP]?S.players[UI.fP]:null,fv=fp?fvProfile(fp):null;
     body=`<div class="grid k2"><div class="card"><h3>Nabız bölgeleri</h3><p class="small mute">Tahmini maksimum nabız: 208 − 0,7 × yaş (Tanaka). Dinlenik nabız girilirse Karvonen yöntemi kullanılır.</p>
       <div class="row"><select id="f_hp" style="flex:2 1 160px"><option value="">Yaş gir…</option>${A.map(p=>`<option value="${p.id}" ${hp&&hp.id===p.id?'selected':''}>${esc(fullName(p))}</option>`).join('')}</select>${hp?'':`<input id="f_ha" inputmode="numeric" placeholder="Yaş" value="${esc(UI.hAge||'')}" style="flex:1 1 70px">`}<input id="f_hr" inputmode="numeric" placeholder="Dinlenik nabız" value="${esc(UI.hRest||'')}" style="flex:1 1 110px"></div>
       <p style="margin:10px 0 4px"><b>${age} yaş · HRmax ≈ ${hrmax} atım/dk</b></p>${HRZ.map(([l,a,b])=>{const lo=rest?Math.round(rest+(hrmax-rest)*a):Math.round(hrmax*a),hi=rest?Math.round(rest+(hrmax-rest)*b):Math.round(hrmax*b);return`<div class="brow" style="grid-template-columns:minmax(0,11em) minmax(0,1fr) auto"><span class="small">${l}</span><div class="bar"><i style="width:${b*100}%;${b>=.9?'background:var(--bad)':b>=.8?'background:#e0b400':''}"></i></div><span class="n small">${lo}–${hi}</span></div>`}).join('')}</div>
      <div class="card"><h3>Sürat profili (kuvvet-hız)</h3><p class="small mute">5/10/20/30 m ara derecelerinden en az ikisi gerekir (fotosel önerilir). Samozino yöntemiyle maksimal hız, ivmelenme ve yatay güç hesaplanır.</p>
       <select id="f_fp"><option value="">Oyuncu seç…</option>${A.map(p=>`<option value="${p.id}" ${fp&&fp.id===p.id?'selected':''}>${esc(fullName(p))}</option>`).join('')}</select>
       ${fp?(fv?`<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0">${[['Maksimal hız',fv.vmax.toFixed(2)+' m/s · '+(fv.vmax*3.6).toFixed(1)+' km/sa'],['Zaman sabiti τ',fv.tau.toFixed(2)+' sn'],['Maks. yatay kuvvet F0',fv.F0.toFixed(2)+' N/kg'+(fv.F0N?' · '+Math.round(fv.F0N)+' N':'')],['Maks. yatay güç',fv.Pmax.toFixed(2)+' W/kg'+(fv.PmaxW?' · '+Math.round(fv.PmaxW)+' W':'')]].map(x=>`<div><div class="small mute">${x[0]}</div><b>${x[1]}</b></div>`).join('')}</div>${fvChart(fv)}<p class="small mute">${fdate(fv.date)} testi · ${fv.pts.length} ara derece · model hatası ±${fv.rmse.toFixed(2)} m. F0 düşükse ivmelenme (kızak, düşerek başlangıç), Vmax düşükse maksimal hız (uçan sprintler) çalışın.</p>`:'<p class="mute">Bu oyuncunun ara dereceli sprint testi yok.</p>'):''}</div></div>
-     <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Sahaya dönüş protokolleri</h3><button class="sm p" id="nR">+ Protokol başlat</button></div>
-      ${R.length?R.map(r=>{const P=RTPS[r.type];const dn=Object.keys(r.steps||{}).length;return`<div style="border-top:1px solid var(--line);padding:10px 0"><div class="row" style="justify-content:space-between"><b>${esc(pName(r.pid))} · ${esc(r.type)}</b><span class="chip ${r.status==='Tamamlandı'?'ok':'warn'}">${r.status==='Tamamlandı'?'Tamamlandı':`${dn}/${P.steps.length} aşama`}</span></div><p class="small mute" style="margin:4px 0">${fdate(r.start)} başladı. ${esc(P.note)}</p>
-       ${P.steps.map((s,i)=>`<label class="ck" style="min-height:36px"><input type="checkbox" data-rs="${r.id}|${i}" ${r.steps?.[i]?'checked':''}><span>${i+1}. ${esc(s)}${r.steps?.[i]?` <span class="small mute">· ${fdate(r.steps[i])}</span>`:''}</span></label>`).join('')}
-       <div class="row" style="justify-content:flex-end"><button class="sm x" data-rd="${r.id}">Sil</button></div></div>`}).join(''):'<p class="mute">Aktif protokol yok.</p>'}</div>`;
+     <p class="small mute" style="margin-top:14px">Sakatlık kayıtları ve sahaya dönüş protokolleri üst menüdeki <a href="#sakatlik">Sakatlık</a> sekmesinde.</p>`;
   }
   V(`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h2>Antrenman</h2><span class="small mute">EPA SAHA · bireysel antrenör</span></div>
    <div class="tabs">${tabs.map(t=>`<button class="${tab===t[0]?'on':''}" data-an="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`);
   const on=(s,ev,fn)=>{const el=$(s);if(el)el[ev]=fn};
   document.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{UI.an=b.dataset.an;render()});
   on('#wP','onclick',()=>{UI.anW=addD(UI.anW||monday(today()),-7);render()});on('#wN','onclick',()=>{UI.anW=addD(UI.anW||monday(today()),7);render()});on('#wT','onclick',()=>{UI.anW=monday(today());render()});
-  on('#nS','onclick',()=>sessionDialog());on('#nD','onclick',drillDialog);on('#nM','onclick',()=>matchDialog());on('#nR','onclick',rtpDialog);
+  on('#nS','onclick',()=>sessionDialog());on('#nD','onclick',drillDialog);on('#nM','onclick',()=>matchDialog());
   on('#f_dq','oninput',e=>{UI.dQ=e.target.value;render()});on('#f_dc','onchange',e=>{UI.dC=e.target.value;render()});
   on('#f_wd','onchange',e=>{UI.wD=e.target.value||today();render()});
   on('#f_hp','onchange',e=>{UI.hP=e.target.value;render()});on('#f_ha','onchange',e=>{UI.hAge=e.target.value;render()});on('#f_hr','onchange',e=>{UI.hRest=e.target.value;render()});on('#f_fp','onchange',e=>{UI.fP=e.target.value;render()});
@@ -760,8 +757,7 @@ function antrenmanView(){
   document.querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>ask('Bu drill silinsin mi?',()=>del('drills',b.dataset.dd)));
   document.querySelectorAll('[data-lp]').forEach(r=>r.onclick=()=>{UI.lP=r.dataset.lp;render()});
   document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>matchDialog(b.dataset.me));
-  document.querySelectorAll('[data-rs]').forEach(c=>c.onchange=async()=>{const [id,i]=c.dataset.rs.split('|'),r=S.rtp[id],st={...(r.steps||{})};if(c.checked)st[i]=today();else delete st[i];const all=RTPS[r.type].steps.every((_,k)=>st[k]);await put('rtp',id,{...r,steps:st,status:all?'Tamamlandı':'Devam'})});
-  document.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>ask('Bu protokol silinsin mi?',()=>del('rtp',b.dataset.rd)));
+  bindRtp($('#view'));
 }
 function sessionDialog(id,preset){
   const s=id?{...S.sessions[id]}:{date:today(),time:'17:00',dur:60,type:'Bireysel',players:[],focus:[],drills:[],status:'Planlandı',...(preset||{})};
@@ -836,11 +832,19 @@ function matchDialog(id){
     delete o.id;await put('matches',id||uid(),o);toast('Maç kaydedildi')});
   const box=[...document.querySelectorAll('body > dialog[open]')].pop();const md=box.querySelector('#mDel');if(md)md.onclick=()=>ask('Bu maç silinsin mi?',async()=>{await del('matches',id);box.close();box.remove()});
 }
-function rtpDialog(){
+function rtpDialog(pid,type,after){
   sub(`<form><div class="dh"><h2>Sahaya dönüş protokolü</h2><button type="button" class="sm" data-close aria-label="Kapat">✕</button></div><div class="db"><fieldset>
-   <label>Oyuncu<select name="pid" required>${active().map(p=>`<option value="${p.id}">${esc(fullName(p))}</option>`).join('')}</select></label><label>Tür<select name="type">${Object.keys(RTPS).map(t=>`<option>${t}</option>`).join('')}</select></label><label>Başlangıç<input type="date" name="start" value="${today()}"></label></fieldset>
+   <label>Oyuncu<select name="pid" required>${active().map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(fullName(p))}</option>`).join('')}</select></label><label>Tür<select name="type">${Object.keys(RTPS).map(t=>`<option ${t===type?'selected':''}>${t}</option>`).join('')}</select></label><label>Başlangıç<input type="date" name="start" value="${today()}"></label></fieldset>
    <p class="small mute">Bu liste karar desteğidir; tanı ve dönüş onayı hekim ve fizyoterapiste aittir.</p></div>
-   <div class="df"><button type="button" data-close>Vazgeç</button><button class="p">Başlat</button></div></form>`,async f=>{await put('rtp',uid(),{pid:f.get('pid'),type:f.get('type'),start:f.get('start'),steps:{},status:'Devam'});toast('Protokol başlatıldı')});
+   <div class="df"><button type="button" data-close>Vazgeç</button><button class="p">Başlat</button></div></form>`,async f=>{await put('rtp',uid(),{pid:f.get('pid'),type:f.get('type'),start:f.get('start'),steps:{},status:'Devam'});toast('Protokol başlatıldı');after&&after()});
+}
+/* sahaya dönüş listesi: Araçlar sekmesinde ve oyuncu kartında ortak */
+function rtpHTML(R,showName){return R.map(r=>{const P=RTPS[r.type];if(!P)return'';const dn=Object.keys(r.steps||{}).length;return`<div style="border-top:1px solid var(--line);padding:10px 0"><div class="row" style="justify-content:space-between"><b>${showName?esc(pName(r.pid))+' · ':''}${esc(r.type)}</b><span class="chip ${r.status==='Tamamlandı'?'ok':'warn'}">${r.status==='Tamamlandı'?'Tamamlandı':`${dn}/${P.steps.length} aşama`}</span></div><p class="small mute" style="margin:4px 0">${fdate(r.start)} başladı. ${esc(P.note)}</p>
+  ${P.steps.map((s,i)=>`<label class="ck" style="min-height:36px"><input type="checkbox" data-rs="${r.id}|${i}" ${r.steps?.[i]?'checked':''}><span>${i+1}. ${esc(s)}${r.steps?.[i]?` <span class="small mute">· ${fdate(r.steps[i])}</span>`:''}</span></label>`).join('')}
+  <div class="row" style="justify-content:flex-end"><button class="sm x" data-rd="${r.id}">Sil</button></div></div>`}).join('')}
+function bindRtp(root,after){
+  root.querySelectorAll('[data-rs]').forEach(c=>c.onchange=async()=>{const [id,i]=c.dataset.rs.split('|'),r=S.rtp[id],st={...(r.steps||{})};if(c.checked)st[i]=today();else delete st[i];const all=RTPS[r.type].steps.every((_,k)=>st[k]);await put('rtp',id,{...r,steps:st,status:all?'Tamamlandı':'Devam'});after&&after()});
+  root.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>ask('Bu protokol silinsin mi?',async()=>{await del('rtp',b.dataset.rd);after&&after()}));
 }
 /* oyuncu kartındaki Saha sekmesi */
 function sahaTab(p,el){
@@ -852,6 +856,52 @@ function sahaTab(p,el){
    <div class="grid k2" style="margin-top:12px"><div class="card"><h3>Haftalık yük</h3>${l.weeks.map(x=>`<div class="brow"><span class="small">${fdate(x.s).slice(0,5)}</span><div class="bar"><i style="width:${x.t/mx*100}%"></i></div><span class="n small">${Math.round(x.t)}</span></div>`).join('')}</div>
    <div class="card"><h3>Sürat profili</h3>${fv?`<p style="margin:4px 0">Vmax <b>${fv.vmax.toFixed(2)} m/s</b> · F0 <b>${fv.F0.toFixed(1)} N/kg</b> · Pmax <b>${fv.Pmax.toFixed(1)} W/kg</b></p>${fvChart(fv)}`:'<p class="mute">Ara dereceli sprint testi yok.</p>'}</div></div>
    <h3 style="margin:16px 0 6px">Son seanslar</h3>${Ss.slice(0,8).map(s=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>${fdate(s.date)} · ${esc(s.title||s.type||'Seans')}</span><span class="small">${s.rpe?.[p.id]!=null?'RPE '+s.rpe[p.id]+' · '+Math.round(s.rpe[p.id]*(num(s.mins?.[p.id])??(+s.dur||0)))+' AU':`<span class="mute">${s.status||'Planlandı'}</span>`}</span></div>`).join('')||'<p class="mute">Seans yok.</p>'}`;
+}
+
+/* ---------- Sakatlık merkezi (SALON ve SAHA'da ayrı ayrı) ---------- */
+const INJ_PARTS=['Ayak bileği','Diz','Arka adale','Ön adale','Kasık','Baldır','Bel/sırt','Omuz','Baş (sarsıntı)','Büyüme ağrısı','Diğer'];
+const INJ_KINDS=['Kas','Bağ','Darbe','Kırık','Aşırı kullanım','Hastalık'];
+function allInjuries(){const o=[];for(const p of players())for(const i of p.injuries||[])o.push({...i,pid:p.id,p});return o.sort((a,b)=>(b.date||'').localeCompare(a.date||''))}
+const injActive=i=>!i.done&&(!i.back||i.back>=today());
+const injDays=i=>days(i.date,!injActive(i)&&i.back?i.back:today());
+function injuryDialog(pid,after){
+  sub(`<form><div class="dh"><h2>Sakatlık kaydı</h2><button type="button" class="sm" data-close aria-label="Kapat">✕</button></div><div class="db"><fieldset>
+   <label class="wide">Oyuncu<select name="pid" required><option value="">Seçin…</option>${players().filter(p=>p.status!=='Ayrıldı').map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(fullName(p))}</option>`).join('')}</select></label>
+   <label>Tarih<input name="date" type="date" value="${today()}" required></label><label>Bölge<select name="part">${INJ_PARTS.map(x=>`<option>${x}</option>`).join('')}</select></label>
+   <label>Tür<select name="kind">${INJ_KINDS.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Nasıl oldu<select name="ctx"><option>Antrenman</option><option>Maç</option><option>Okul / dışarıda</option><option>Bilinmiyor</option></select></label>
+   <label>Tahmini dönüş<input name="back" type="date"></label><label class="wide">Not / tedavi<input name="note" placeholder="ör. fizyoterapi, buz, doktor kontrolü"></label></fieldset></div>
+   <div class="df"><button type="button" data-close>Vazgeç</button><button class="p">Kaydet</button></div></form>`,async f=>{
+    const o=Object.fromEntries(f.entries()),p=S.players[o.pid];if(!p){toast('Oyuncu seçin');return}delete o.pid;
+    await put('players',p.id,{...p,injuries:[...(p.injuries||[]),{id:uid(),...o}]});toast('Sakatlık kaydedildi');after&&after();
+    const typ=o.part==='Baş (sarsıntı)'?'Beyin sarsıntısı':'Kas / bağ sakatlığı';
+    if(!['Hastalık'].includes(o.kind)&&o.part!=='Büyüme ağrısı'&&!Object.values(S.rtp).some(r=>r.pid===p.id&&r.status!=='Tamamlandı'))
+      ask2(`${fullName(p)} için sahaya dönüş protokolü (${typ}) başlatılsın mı?`,'Başlat',()=>rtpDialog(p.id,typ,after));
+  });
+}
+function sakatlikView(){
+  const I=allInjuries(),act=I.filter(injActive),yr=today().slice(0,4),thisY=I.filter(i=>(i.date||'').startsWith(yr));
+  const closed=thisY.filter(i=>i.back&&i.back<today()),avg=closed.length?Math.round(closed.reduce((a,i)=>a+days(i.date,i.back),0)/closed.length):null;
+  const RT=Object.values(S.rtp).filter(r=>S.players[r.pid]),RA=RT.filter(r=>r.status!=='Tamamlandı'),RD=RT.filter(r=>r.status==='Tamamlandı');
+  const parts={};thisY.forEach(i=>parts[i.part]=(parts[i.part]||0)+1);const pm=Math.max(1,...Object.values(parts));
+  const tab=UI.sk||'liste';
+  const head=`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h2>Sakatlık <span class="mute" style="font-size:15px">${WSN[WS]}</span></h2>${tab==='liste'?'<button class="a" id="nInj">+ Sakatlık kaydı</button>':'<button class="a" id="nRtp">+ Protokol başlat</button>'}</div>
+   <div class="tabs"><button class="${tab==='liste'?'on':''}" data-sk="liste">Sakatlıklar${act.length?' · '+act.length:''}</button><button class="${tab==='protokol'?'on':''}" data-sk="protokol">Sahaya dönüş protokolleri${RA.length?' · '+RA.length:''}</button></div>`;
+  const liste=`<div class="grid k4"><div class="card kpi"><div class="l">Tedavisi süren</div><div class="v ${act.length?'bad':'ok'}">${act.length}</div></div><div class="card kpi"><div class="l">${yr} toplam sakatlık</div><div class="v">${thisY.length}</div></div><div class="card kpi"><div class="l">Ortalama kayıp</div><div class="v">${avg==null?'—':avg+' gün'}</div><div class="s mute">dönüşü tamamlananlar</div></div></div>
+  <h3 style="margin:20px 0 8px">Tedavisi süren sakatlıklar</h3>
+  <div class="card" style="padding:4px 12px">${act.length?`<table class="stack"><thead><tr><th>Oyuncu</th><th>Tarih</th><th>Bölge</th><th>Tür</th><th>Tahmini dönüş</th><th class="n">Gün</th><th></th></tr></thead><tbody>${act.map(i=>`<tr><td><a href="#" data-open="${i.pid}" style="color:inherit;font-weight:600">${esc(fullName(i.p))}</a>${i.note?`<div class="small mute">${esc(i.note)}</div>`:''}</td><td>${fdate(i.date)}</td><td>${esc(i.part)}</td><td>${esc(i.kind)}${i.ctx?` <span class="small mute">· ${esc(i.ctx)}</span>`:''}</td><td>${i.back?fdate(i.back):'<span class="chip bad">Belirsiz</span>'}</td><td class="n">${injDays(i)}</td><td style="text-align:right;white-space:nowrap"><button class="sm p" data-back="${i.pid}|${i.id}">Döndü</button>${Object.values(S.rtp).some(r=>r.pid===i.pid&&r.status!=='Tamamlandı')?'':` <button class="sm" data-rtpfor="${i.pid}|${i.part==='Baş (sarsıntı)'?'Beyin sarsıntısı':'Kas / bağ sakatlığı'}">Protokol</button>`}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Tedavisi süren sakatlık yok.</div>'}</div>
+  <div class="grid k2" style="margin-top:14px"><div class="card"><h3>${yr} · bölgelere göre</h3>${Object.keys(parts).length?Object.entries(parts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="brow"><span class="small">${esc(k)}</span><div class="bar"><i class="acc" style="width:${v/pm*100}%"></i></div><span class="n">${v}</span></div>`).join(''):'<p class="mute">Bu yıl sakatlık yok.</p>'}
+   <p class="small mute">Aynı bölgede tekrar eden sakatlıklar önleme çalışması gerektirir (ör. arka adale için Nordic, kasık için Copenhagen, ayak bileği için denge).</p></div>
+   <div class="card"><h3>Sakatlık geçmişi</h3>${I.length?I.slice(0,40).map(i=>`<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span><b>${esc(fullName(i.p))}</b> · ${esc(i.part)} · ${esc(i.kind)}<span class="small mute"> · ${fdate(i.date)}</span></span><span class="small ${injActive(i)?'bad':'mute'}">${injActive(i)?'devam ediyor':injDays(i)+' gün'}</span></div>`).join(''):'<p class="mute">Kayıt yok.</p>'}</div></div>`;
+  const prot=`<div class="grid k4"><div class="card kpi"><div class="l">Süren protokol</div><div class="v ${RA.length?'warn':''}">${RA.length}</div></div><div class="card kpi"><div class="l">Tamamlanan</div><div class="v ok">${RD.length}</div></div></div>
+   <p class="small mute">Her aşamayı oyuncu tamamladığında işaretleyin; tarih kendiliğinden yazılır. Bu liste karar desteğidir, tanı ve sahaya dönüş onayı hekim ve fizyoterapiste aittir.</p>
+   <div class="card">${RA.length?rtpHTML(RA,true):'<p class="mute" style="margin:0">Süren protokol yok. “+ Protokol başlat” ile beyin sarsıntısı (6 aşama) ya da kas/bağ sakatlığı (8 aşama) için başlatın.</p>'}</div>
+   ${RD.length?`<details class="card" style="margin-top:14px"><summary><b>Tamamlanan protokoller (${RD.length})</b></summary>${rtpHTML(RD,true)}</details>`:''}`;
+  V(head+(tab==='liste'?liste:prot));
+  const re=()=>render();
+  document.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{UI.sk=b.dataset.sk;render()});
+  const ni=$('#nInj');if(ni)ni.onclick=()=>injuryDialog(null,re);const nr=$('#nRtp');if(nr)nr.onclick=()=>rtpDialog(undefined,undefined,re);bindRtp($('#view'),re);
+  document.querySelectorAll('[data-rtpfor]').forEach(b=>b.onclick=()=>{const [pid,t]=b.dataset.rtpfor.split('|');rtpDialog(pid,t,()=>{UI.sk='protokol';render()})});
+  document.querySelectorAll('[data-back]').forEach(b=>b.onclick=async()=>{const [pid,iid]=b.dataset.back.split('|'),p=S.players[pid];await put('players',pid,{...p,injuries:(p.injuries||[]).map(i=>i.id===iid?{...i,back:today(),done:true}:i)});toast('Dönüş tarihi kaydedildi')});
 }
 
 /* Android: WhatsApp'tan gelen dosya EPA ile açıldığında */
@@ -1169,6 +1219,7 @@ const UI={q:'',grp:'',st:'Aktif',cat:'',pm:curYM(),pf:'',ad:today(),ag:'',perfCa
 const VIEWS={
 muhasebe(){muhasebeView()},
 antrenman(){antrenmanView()},
+sakatlik(){sakatlikView()},
 panel(){
   const A=active(),ym=curYM();
   const exp=A.reduce((s,p)=>s+dueFor(p,ym),0);
@@ -1362,15 +1413,15 @@ function alerts(){
     if(p.licenseExp&&days(t,p.licenseExp)<=30)out.push({id:p.id,n,t:days(t,p.licenseExp)<0?'Lisans vizesi bitmiş':'Lisans vizesi yaklaşıyor',c:'warn',w:2});
     if(!p.kvkk)out.push({id:p.id,n,t:'KVKK onayı alınmamış',c:'warn',w:3});
     if(!p.contract)out.push({id:p.id,n,t:'Kayıt sözleşmesi eksik',c:'warn',w:4});
-    const inj=(p.injuries||[]).find(i=>!i.back||i.back>=t);if(inj)out.push({id:p.id,n,t:'Sakatlık: '+(inj.part||'')+(inj.back?' · dönüş '+fdate(inj.back):''),c:'bad',w:1});
+    const inj=(p.injuries||[]).find(i=>!i.done&&(!i.back||i.back>=t));if(inj)out.push({id:p.id,n,t:'Sakatlık: '+(inj.part||'')+(inj.back?' · dönüş '+fdate(inj.back):''),c:'bad',w:1});
     const a=attStats(p.id,30);if(a.n>=4&&a.pct<60)out.push({id:p.id,n,t:`Düşük katılım: %${a.pct} (30 gün)`,c:'warn',w:2});
     if(p.birth&&p.birth.slice(5,7)===ym.slice(5,7))out.push({id:p.id,n,t:`Doğum günü ${Number(p.birth.slice(8,10))} ${ymName(ym).split(' ')[0]} · ${Number(ym.slice(0,4))-Number(p.birth.slice(0,4))} yaşına giriyor`,c:'ok',w:5});
     const lt=testsOf(p).pop();if(!lt||days(lt.date,t)>120)out.push({id:p.id,n,t:lt?'Son testin üzerinden 4 aydan fazla geçti':'Hiç performans testi yok',c:'mute',w:6});
   }
+  for(const p of active()){const rt=Object.values(S.rtp).find(x=>x.pid===p.id&&x.status!=='Tamamlandı');if(rt){const k=Object.keys(rt.steps||{}).length;out.push({id:p.id,n:fullName(p),t:`Sahaya dönüş protokolü sürüyor: ${rt.type} (${k}/${RTPS[rt.type].steps.length} aşama)`,c:'warn',w:1})}}
   if(WS==='saha')for(const p of active()){const n=fullName(p),l=loadStats(p.id);
     if(l.acwr!=null&&l.acwr>1.5)out.push({id:p.id,n,t:`Yük oranı (ACWR) ${l.acwr.toFixed(2)}: ani yük artışı, bu hafta yükü azaltın`,c:'bad',w:1});
-    const w=wellOf(p.id,today()),r=readiness(w);if(r!=null&&r<60)out.push({id:p.id,n,t:`Bugünkü hazır olma %${r}`+(w.pain?' · ağrı: '+w.pain:''),c:'warn',w:1});else if(w&&w.pain)out.push({id:p.id,n,t:'Ağrı bildirdi: '+w.pain,c:'warn',w:1});
-    const rt=Object.values(S.rtp).find(x=>x.pid===p.id&&x.status!=='Tamamlandı');if(rt)out.push({id:p.id,n,t:'Sahaya dönüş protokolü sürüyor: '+rt.type,c:'warn',w:2});}
+    const w=wellOf(p.id,today()),r=readiness(w);if(r!=null&&r<60)out.push({id:p.id,n,t:`Bugünkü hazır olma %${r}`+(w.pain?' · ağrı: '+w.pain:''),c:'warn',w:1});else if(w&&w.pain)out.push({id:p.id,n,t:'Ağrı bildirdi: '+w.pain,c:'warn',w:1});}
   return out.sort((a,b)=>a.w-b.w);
 }
 
@@ -1506,7 +1557,13 @@ saglik(p,el){
    <label>Tahmini dönüş<input name="back" type="date"></label>
    <label style="grid-column:1/-1">Not / tedavi<input name="note"></label><button class="p" style="grid-column:1/-1">Kaydet</button></form></div></div>
   <h3 style="margin:18px 0 6px">Sakatlık geçmişi</h3>${I.length?`<table class="stack"><thead><tr><th>Tarih</th><th>Bölge</th><th>Tür</th><th>Dönüş</th><th class="n">Gün</th><th>Not</th><th></th></tr></thead><tbody>${I.map(i=>`<tr><td>${fdate(i.date)}</td><td>${esc(i.part)}</td><td>${esc(i.kind)}</td><td>${i.back?fdate(i.back):'<span class="chip bad">Devam ediyor</span>'}</td><td class="n">${i.back?days(i.date,i.back):days(i.date,today())}</td><td>${esc(i.note||'')}</td><td><button class="sm x" data-di="${i.id}">Sil</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute">Kayıt yok.</p>'}`;
-  $('#iF').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));await put('players',p.id,{...p,injuries:[...(p.injuries||[]),{id:uid(),...f}]});openPlayer(p.id)};
+  const RT=Object.values(S.rtp).filter(r=>r.pid===p.id).sort((a,b)=>(a.status==='Tamamlandı')-(b.status==='Tamamlandı')||b.start.localeCompare(a.start));
+  el.insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3>Sahaya dönüş protokolü</h3><button class="sm p" id="rtpNew">+ Protokol başlat</button></div>
+   ${RT.length?rtpHTML(RT,false):'<p class="small mute" style="margin:6px 0 0">Aktif protokol yok. Sakatlıktan sonra sahaya dönüşü aşama aşama takip etmek için başlatın: beyin sarsıntısı (6 aşama) ya da kas/bağ sakatlığı (8 aşama).</p>'}</div>`);
+  const back=()=>openPlayer(p.id,'saglik');bindRtp(el,back);$('#rtpNew').onclick=()=>rtpDialog(p.id,undefined,back);
+  $('#iF').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));await put('players',p.id,{...p,injuries:[...(p.injuries||[]),{id:uid(),...f}]});openPlayer(p.id,'saglik');
+    const typ=f.part==='Baş (sarsıntı)'?'Beyin sarsıntısı':'Kas / bağ sakatlığı';
+    if(f.kind!=='Hastalık'&&f.part!=='Büyüme ağrısı'&&!Object.values(S.rtp).some(r=>r.pid===p.id&&r.status!=='Tamamlandı'))ask2(`Sakatlık kaydedildi. ${typ} için sahaya dönüş protokolü başlatılsın mı?`,'Başlat',()=>rtpDialog(p.id,typ,back))};
   el.querySelectorAll('[data-di]').forEach(b=>b.onclick=()=>ask('Bu kayıt silinsin mi?',async()=>{await put('players',p.id,{...p,injuries:(p.injuries||[]).filter(i=>i.id!==b.dataset.di)});openPlayer(p.id)}));
 },
 yok(p,el){

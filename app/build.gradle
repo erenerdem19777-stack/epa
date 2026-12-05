@@ -10,8 +10,8 @@ android {
         applicationId 'com.epa.akademi'
         minSdk 24
         targetSdk 34
-        versionCode 12
-        versionName '1.7'
+        versionCode 13
+        versionName '1.8'
     }
 
     // Sabit imza: anahtar depoda DEĞİL, GitHub Secrets'ta durur (EPA_KEYSTORE_B64, EPA_KEYSTORE_PASS).
