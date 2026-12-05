@@ -12,6 +12,11 @@ Telefonda dosyayı açıp kurun (ilk seferde "bilinmeyen kaynaklardan yükleme" 
 ## iPhone
 App Store dışından iPhone'a uygulama kurulamadığı için EPA iPhone'da **web uygulaması** olarak çalışır. Her `main` gönderiminde `gh-pages` dalına yayımlanır. GitHub › Settings › Pages › Source: *Deploy from a branch*, Branch: `gh-pages` / `(root)` seçildiğinde adres **https://erenerdem19777-stack.github.io/epa/** olur. iPhone'da Safari ile açılır, **Paylaş › Ana Ekrana Ekle** ile logolu uygulama olarak eklenir. Kurallar, eşitleme dosyaları ve hesaplar Android ile aynıdır.
 
+## EPA SALON ve EPA SAHA
+Girişten sonra iki bölüm seçilir. İkisinin kayıtları (oyuncular, ödemeler, yoklama, muhasebe…) birbirinden bağımsızdır; kullanıcı hesapları ortaktır. Eşitleme dosyası hangi bölüme aitse karşı telefonda o bölüme birleşir.
+
+**EPA SAHA › Antrenman** (bireysel antrenör modülü): seans planlayıcı ve 39 drill’lik kütüphane, sRPE ile antrenman yükü (akut, kronik, ACWR, monotoni, gerilim), günlük hazır olma anketi (Hooper/McLean), maç istatistikleri, nabız bölgeleri (Tanaka, Karvonen), sürat kuvvet-hız profili (Samozino), beyin sarsıntısı ve kas/bağ sakatlığı sonrası sahaya dönüş protokolleri, veliye seans özeti.
+
 ## Giriş ve yetkiler
 İlk açılışta yönetici hesabı (kullanıcı adı + şifre) oluşturulur ve bir kurtarma kodu verilir. **Ayarlar › Kullanıcılar** bölümünden yardımcı eklenir; yardımcı yalnızca yoklama girer ve telefonuna sadece oyuncu adları ile grupları gider. Uygulama 10 dakika kullanılmazsa ya da 5 dakikadan uzun arka planda kalırsa kilitlenir.
 
