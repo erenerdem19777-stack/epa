@@ -685,7 +685,7 @@ const RTPS={
 /* ---- görünüm ---- */
 function antrenmanView(){
   const tab=UI.an||'seans';
-  const tabs=[['seans','Seanslar'],['kutuphane','Drill kütüphanesi'],['yuk','Yük takibi'],['hazir','Hazır olma'],['mac','Maçlar'],['arac','Araçlar']];
+  const tabs=[['seans','Seanslar'],['kutuphane','Drill kütüphanesi'],['yuk','Yük takibi'],['hazir','Hazır olma'],['mac','Maçlar'],['arac','Araçlar'],['rapor','Rapor']];
   let body='';
   if(tab==='seans'){
     const w0=UI.anW||monday(today()),days7=[...Array(7)].map((_,i)=>addD(w0,i));
@@ -740,12 +740,21 @@ function antrenmanView(){
       ${fp?(fv?`<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0">${[['Maksimal hız',fv.vmax.toFixed(2)+' m/s · '+(fv.vmax*3.6).toFixed(1)+' km/sa'],['Zaman sabiti τ',fv.tau.toFixed(2)+' sn'],['Maks. yatay kuvvet F0',fv.F0.toFixed(2)+' N/kg'+(fv.F0N?' · '+Math.round(fv.F0N)+' N':'')],['Maks. yatay güç',fv.Pmax.toFixed(2)+' W/kg'+(fv.PmaxW?' · '+Math.round(fv.PmaxW)+' W':'')]].map(x=>`<div><div class="small mute">${x[0]}</div><b>${x[1]}</b></div>`).join('')}</div>${fvChart(fv)}<p class="small mute">${fdate(fv.date)} testi · ${fv.pts.length} ara derece · model hatası ±${fv.rmse.toFixed(2)} m. F0 düşükse ivmelenme (kızak, düşerek başlangıç), Vmax düşükse maksimal hız (uçan sprintler) çalışın.</p>`:'<p class="mute">Bu oyuncunun ara dereceli sprint testi yok.</p>'):''}</div></div>
      <p class="small mute" style="margin-top:14px">Sakatlık kayıtları ve sahaya dönüş protokolleri üst menüdeki <a href="#sakatlik">Sakatlık</a> sekmesinde.</p>`;
   }
+  if(tab==='rapor'){const k=UI.rK||'4h',[f,t,lab]=periodOf(k,UI.rF,UI.rT);
+    body=`<div class="card" style="max-width:640px"><div class="row" style="gap:14px;align-items:center;margin-bottom:10px"><span style="width:56px;height:56px;display:inline-flex">${WSICON.saha.replace('<svg','<svg width="56" height="56"')}</span><div><h3>Antrenman raporu</h3><p class="small mute" style="margin:2px 0 0">Logolu, grafikli PDF: seanslar, drill’ler, yük, hazır olma, maçlar, sakatlık, protokoller, sürat profili ve öneriler.</p></div></div>
+     <fieldset style="grid-template-columns:1fr 1fr"><label>Kapsam<select id="f_rp"><option value="">Tüm takım</option>${active().map(p=>`<option value="${p.id}" ${UI.rP===p.id?'selected':''}>${esc(fullName(p))}</option>`).join('')}</select></label>
+      <label>Dönem<select id="f_rk">${[['4h','Son 4 hafta'],['ay','Bu ay'],['gecen','Geçen ay'],['3ay','Son 3 ay'],['ozel','Tarih aralığı']].map(([v,l])=>`<option value="${v}" ${k===v?'selected':''}>${l}</option>`).join('')}</select></label>
+      ${k==='ozel'?`<label>Başlangıç<input type="date" id="f_rf" value="${esc(UI.rF||f)}"></label><label>Bitiş<input type="date" id="f_rt" value="${esc(UI.rT||t)}"></label>`:''}</fieldset>
+     <p class="small mute">${fdate(f)} – ${fdate(t)} · ${Object.values(S.sessions).filter(s=>s.date>=f&&s.date<=t&&(!UI.rP||(s.players||[]).includes(UI.rP))).length} seans · ${Object.values(S.matches).filter(g=>g.date>=f&&g.date<=t).length} maç</p>
+     <button class="a" id="rGo" style="width:100%;justify-content:center">Raporu hazırla</button></div>`}
   V(`<div class="row" style="justify-content:space-between;margin-bottom:6px"><h2>Antrenman</h2><span class="small mute">EPA SAHA · bireysel antrenör</span></div>
    <div class="tabs">${tabs.map(t=>`<button class="${tab===t[0]?'on':''}" data-an="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`);
   const on=(s,ev,fn)=>{const el=$(s);if(el)el[ev]=fn};
   document.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{UI.an=b.dataset.an;render()});
   on('#wP','onclick',()=>{UI.anW=addD(UI.anW||monday(today()),-7);render()});on('#wN','onclick',()=>{UI.anW=addD(UI.anW||monday(today()),7);render()});on('#wT','onclick',()=>{UI.anW=monday(today());render()});
-  on('#nS','onclick',()=>sessionDialog());on('#nD','onclick',drillDialog);on('#nM','onclick',()=>matchDialog());
+  on('#nS','onclick',()=>sessionDialog());
+  on('#f_rp','onchange',e=>{UI.rP=e.target.value;render()});on('#f_rk','onchange',e=>{UI.rK=e.target.value;render()});on('#f_rf','onchange',e=>{UI.rF=e.target.value;render()});on('#f_rt','onchange',e=>{UI.rT=e.target.value;render()});
+  on('#rGo','onclick',()=>sahaReport(UI.rP||'',UI.rK||'4h',UI.rF,UI.rT));on('#nD','onclick',drillDialog);on('#nM','onclick',()=>matchDialog());
   on('#f_dq','oninput',e=>{UI.dQ=e.target.value;render()});on('#f_dc','onchange',e=>{UI.dC=e.target.value;render()});
   on('#f_wd','onchange',e=>{UI.wD=e.target.value||today();render()});
   on('#f_hp','onchange',e=>{UI.hP=e.target.value;render()});on('#f_ha','onchange',e=>{UI.hAge=e.target.value;render()});on('#f_hr','onchange',e=>{UI.hRest=e.target.value;render()});on('#f_fp','onchange',e=>{UI.fP=e.target.value;render()});
@@ -851,11 +860,12 @@ function sahaTab(p,el){
   const l=loadStats(p.id),z=acwrZone(l.acwr),w=lastWell(p.id),r=readiness(w),fv=fvProfile(p);
   const M=Object.values(S.matches).filter(g=>g.stats?.[p.id]).sort((a,b)=>b.date.localeCompare(a.date));const t={min:0,g:0,a:0};M.forEach(g=>{const s=g.stats[p.id];t.min+=num(s.min)||0;t.g+=num(s.g)||0;t.a+=num(s.a)||0});
   const Ss=Object.values(S.sessions).filter(s=>(s.players||[]).includes(p.id)).sort((a,b)=>b.date.localeCompare(a.date));const mx=Math.max(1,...l.weeks.map(x=>x.t));
-  el.innerHTML=`<div class="grid k4"><div class="card kpi"><div class="l">Akut yük (7 gün)</div><div class="v">${Math.round(l.acute)} AU</div></div><div class="card kpi"><div class="l">ACWR</div><div class="v ${z[1]}">${l.acwr==null?'—':l.acwr.toFixed(2)}</div><div class="s mute">${z[0]}</div></div>
+  el.innerHTML=`<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="sm a" id="sRep">Antrenman raporu (PDF)</button></div><div class="grid k4"><div class="card kpi"><div class="l">Akut yük (7 gün)</div><div class="v">${Math.round(l.acute)} AU</div></div><div class="card kpi"><div class="l">ACWR</div><div class="v ${z[1]}">${l.acwr==null?'—':l.acwr.toFixed(2)}</div><div class="s mute">${z[0]}</div></div>
    <div class="card kpi"><div class="l">Hazır olma</div><div class="v ${r==null?'':r<60?'bad':r<75?'warn':'ok'}">${r==null?'—':'%'+r}</div><div class="s mute">${w?fdate(w.date):'anket yok'}</div></div><div class="card kpi"><div class="l">Maç</div><div class="v">${M.length}</div><div class="s mute">${t.min} dk · ${t.g} gol · ${t.a} asist</div></div></div>
    <div class="grid k2" style="margin-top:12px"><div class="card"><h3>Haftalık yük</h3>${l.weeks.map(x=>`<div class="brow"><span class="small">${fdate(x.s).slice(0,5)}</span><div class="bar"><i style="width:${x.t/mx*100}%"></i></div><span class="n small">${Math.round(x.t)}</span></div>`).join('')}</div>
    <div class="card"><h3>Sürat profili</h3>${fv?`<p style="margin:4px 0">Vmax <b>${fv.vmax.toFixed(2)} m/s</b> · F0 <b>${fv.F0.toFixed(1)} N/kg</b> · Pmax <b>${fv.Pmax.toFixed(1)} W/kg</b></p>${fvChart(fv)}`:'<p class="mute">Ara dereceli sprint testi yok.</p>'}</div></div>
    <h3 style="margin:16px 0 6px">Son seanslar</h3>${Ss.slice(0,8).map(s=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>${fdate(s.date)} · ${esc(s.title||s.type||'Seans')}</span><span class="small">${s.rpe?.[p.id]!=null?'RPE '+s.rpe[p.id]+' · '+Math.round(s.rpe[p.id]*(num(s.mins?.[p.id])??(+s.dur||0)))+' AU':`<span class="mute">${s.status||'Planlandı'}</span>`}</span></div>`).join('')||'<p class="mute">Seans yok.</p>'}`;
+  el.querySelector('#sRep').onclick=()=>sahaReport(p.id,'4h');
 }
 
 /* ---------- Sakatlık merkezi (SALON ve SAHA'da ayrı ayrı) ---------- */
@@ -902,6 +912,137 @@ function sakatlikView(){
   const ni=$('#nInj');if(ni)ni.onclick=()=>injuryDialog(null,re);const nr=$('#nRtp');if(nr)nr.onclick=()=>rtpDialog(undefined,undefined,re);bindRtp($('#view'),re);
   document.querySelectorAll('[data-rtpfor]').forEach(b=>b.onclick=()=>{const [pid,t]=b.dataset.rtpfor.split('|');rtpDialog(pid,t,()=>{UI.sk='protokol';render()})});
   document.querySelectorAll('[data-back]').forEach(b=>b.onclick=async()=>{const [pid,iid]=b.dataset.back.split('|'),p=S.players[pid];await put('players',pid,{...p,injuries:(p.injuries||[]).map(i=>i.id===iid?{...i,back:today(),done:true}:i)});toast('Dönüş tarihi kaydedildi')});
+}
+
+/* ---------- EPA SAHA antrenman raporu (PDF) ---------- */
+/* Genel PDF motoru: başlık, ikon ve bloklarla sayfa üretir (veli raporuyla aynı altyapı) */
+async function buildDoc(o){
+  rpStyle();const wrap=document.createElement('div');wrap.className='rp';wrap.style.cssText='position:fixed;left:-12000px;top:0;width:794px;z-index:-1;pointer-events:none';document.body.append(wrap);
+  const ac=esc(S.settings.name&&S.settings.name!=='EPA'?S.settings.name:'EP Academy Sport & Performance'),pages=[];let body;
+  const hd=big=>`<div class="rp-hd ${big?'':'s'}" style="${o.band?'background:'+o.band:''}"><img src="${LOGO}" alt="">${big&&o.icon?`<span style="width:74px;height:74px;display:inline-flex">${o.icon.replace('<svg','<svg width="74" height="74"')}</span>`:''}<div><div class="t">${esc(big?o.title:o.short||o.title)}</div><div class="u">${big?esc(o.sub||ac):ac}</div></div><div class="d">${big?(o.right||''):esc(o.title)}</div></div>`;
+  const ft=`<div class="rp-ft"><span>${esc(S.settings.contact||ac)}</span><span class="rp-pn"></span></div>`;
+  const newPage=big=>{const pg=document.createElement('div');pg.className='rp-page';pg.innerHTML=hd(big)+'<div class="rp-body"></div>'+ft;wrap.append(pg);body=pg.querySelector('.rp-body');pages.push(pg)};
+  newPage(true);
+  for(const b of o.blocks){const t=document.createElement('div');t.className='rp-blk';t.innerHTML=b;body.append(t);
+    if(body.scrollHeight>body.clientHeight+1&&body.children.length>1){t.remove();if(b.startsWith('<!--opt-->'))continue;newPage(false);body.append(t)}}
+  pages.forEach((pg,i)=>pg.querySelector('.rp-pn').textContent=`${o.brand||'EPA'} · Sayfa ${i+1} / ${pages.length}`);
+  await Promise.all([...wrap.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
+  try{await document.fonts?.ready}catch(e){}
+  return{wrap,pages};
+}
+async function makeDocPdf(o){
+  await pdfLibs();const{wrap,pages}=await buildDoc(o);
+  try{const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4',compress:true}),imgs=[];
+    for(let i=0;i<pages.length;i++){const c=await html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',logging:false,windowWidth:794});const u=c.toDataURL('image/jpeg',0.9);imgs.push(u);if(i)doc.addPage();doc.addImage(u,'JPEG',0,0,595.28,841.89,undefined,'FAST')}
+    return{doc,imgs};
+  }finally{wrap.remove()}
+}
+function pdfDialog(title,name,make){
+  const ios=canShareFiles(),and=!!(window.EPAAndroid&&EPAAndroid.shareBinary)||ios;
+  const box=document.createElement('dialog');box.style.width='min(760px,100vw - 16px)';
+  box.innerHTML=`<div class="dh"><h2>${esc(title)}</h2><button class="sm" id="cx" aria-label="Kapat">✕</button></div>
+   <div class="db" id="rpv" style="background:var(--chip)"><div class="empty">Rapor hazırlanıyor…</div></div>
+   <div class="df"><button id="sv" disabled>PDF kaydet</button>${and?'<button class="a" id="sh" disabled>PDF\'i WhatsApp ile gönder</button>':''}</div>`;
+  document.body.append(box);box.showModal();box.querySelector('#cx').onclick=()=>{box.close();box.remove()};
+  make().then(({doc,imgs})=>{
+    box.querySelector('#rpv').innerHTML=imgs.map((u,i)=>`<img src="${u}" alt="Rapor sayfa ${i+1}" style="width:100%;display:block;margin:0 auto 12px;box-shadow:0 2px 12px #0003;border-radius:4px">`).join('');
+    const sv=box.querySelector('#sv'),sh=box.querySelector('#sh');sv.disabled=false;if(sh)sh.disabled=false;const b64=()=>doc.output('datauristring').split(',')[1];
+    sv.onclick=async()=>{if(ios){await shareFile(name,doc.output('blob'));return}if(and){EPAAndroid.saveBinary(name,b64(),'application/pdf');return}
+      try{const dl=window.claude?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:doc.output('blob')});toast('PDF hazır');return}}catch(e){if(e?.code==='declined')return}
+      try{doc.save(name)}catch(e){toast('PDF indirilemedi')}};
+    if(sh)sh.onclick=()=>ios?shareFile(name,doc.output('blob')):EPAAndroid.shareBinary(name,b64(),'application/pdf');
+  }).catch(e=>{box.querySelector('#rpv').innerHTML=`<div class="empty">PDF hazırlanamadı: ${esc(e.message||e)}</div>`});
+}
+/* ---- rapor grafikleri (sabit renkler, PDF için) ---- */
+function rColumns(items,unit,h=170){
+  const W=714,H=h,pb=34,pt=22,n=Math.max(1,items.length),bw=Math.min(54,(W-20)/n*0.62),mx=Math.max(1,...items.map(x=>x.v));
+  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block"><line x1="0" y1="${H-pb}" x2="${W}" y2="${H-pb}" stroke="${RC.line}"/>${items.map((x,i)=>{const cx=10+(W-20)*(i+.5)/n,bh=(H-pb-pt)*x.v/mx;
+    return`<rect x="${cx-bw/2}" y="${H-pb-bh}" width="${bw}" height="${Math.max(bh,1)}" rx="4" fill="${x.c||'#111'}"/>${x.v?`<text x="${cx}" y="${H-pb-bh-6}" text-anchor="middle" font-size="12" font-weight="700" fill="${RC.ink}">${Math.round(x.v)}</text>`:''}<text x="${cx}" y="${H-12}" text-anchor="middle" font-size="11.5" fill="${RC.mute}">${esc(x.l)}</text>`}).join('')}</svg>${unit?`<div class="small mute" style="margin-top:2px">${esc(unit)}</div>`:''}`;
+}
+function rLine(pts,lo=0,hi=100,band){
+  const W=714,H=150,pl=34,pr=10,pt=12,pb=28;if(pts.length<2)return'<p class="mute">Grafik için en az iki gün veri gerekir.</p>';
+  const X=i=>pl+(W-pl-pr)*i/(pts.length-1),Y=v=>H-pb-(v-lo)/(hi-lo)*(H-pt-pb);
+  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${band?`<rect x="${pl}" y="${Y(band[1])}" width="${W-pl-pr}" height="${Y(band[0])-Y(band[1])}" fill="#14804a14"/>`:''}
+   ${[lo,(lo+hi)/2,hi].map(v=>`<line x1="${pl}" y1="${Y(v)}" x2="${W-pr}" y2="${Y(v)}" stroke="${RC.line}"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="${RC.mute}">${v}</text>`).join('')}
+   <polyline fill="none" stroke="#111" stroke-width="2.5" points="${pts.map((p,i)=>X(i)+','+Y(p.v)).join(' ')}"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.v)}" r="3.5" fill="${p.v<60?RC.bad:RC.y}" stroke="#111"/>`).join('')}
+   <text x="${pl}" y="${H-8}" font-size="11" fill="${RC.mute}">${esc(pts[0].l)}</text><text x="${W-pr}" y="${H-8}" text-anchor="end" font-size="11" fill="${RC.mute}">${esc(pts[pts.length-1].l)}</text></svg>`;
+}
+const rBars=(items,fmt=v=>v)=>{const mx=Math.max(1,...items.map(x=>x.v));return items.map(x=>`<div class="rp-row" style="grid-template-columns:170px 1fr 70px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.l)}</span><div class="rp-bar"><i class="${x.y?'y':''}" style="width:${Math.max(2,x.v/mx*100)}%;${x.c?'background:'+x.c:''}"></i></div><b style="text-align:right">${fmt(x.v)}</b></div>`).join('')};
+const rChip=(t,c)=>`<span class="rp-chip" style="${c==='bad'?'background:#fde2e2;border-color:#f5b5b5;color:#9b1c1c':c==='warn'?'background:#fff0d9;border-color:#f3d39b;color:#7a4b00':c==='ok'?'background:#dcf3e5;border-color:#a8dcbb;color:#0f5f35':''}">${esc(t)}</span>`;
+/* ---- rapor içeriği ---- */
+function periodOf(k,from,to){const t=today();
+  if(k==='4h')return[addD(t,-27),t,'Son 4 hafta'];if(k==='ay')return[t.slice(0,8)+'01',t,ymName(t.slice(0,7))];
+  if(k==='gecen'){const ym=addM(curYM(),-1);const d=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();return[ym+'-01',ym+'-'+String(d).padStart(2,'0'),ymName(ym)]}
+  if(k==='3ay')return[addD(t,-90),t,'Son 3 ay'];return[from||addD(t,-27),to||t,fdate(from)+' – '+fdate(to)];}
+function sahaReportBlocks(pid,from,to,label){
+  const one=pid?S.players[pid]:null,P=one?[one]:active(),ids=new Set(P.map(p=>p.id)),inP=d=>d>=from&&d<=to,f1=(v,d=1)=>v==null||isNaN(v)?'—':(+v).toFixed(d).replace('.',',');
+  const Ss=Object.values(S.sessions).filter(s=>inP(s.date)&&(!one||(s.players||[]).includes(one.id))).sort((a,b)=>a.date.localeCompare(b.date));
+  const done=Ss.filter(s=>s.status==='Tamamlandı'),mins=done.reduce((a,s)=>a+(+s.dur||0),0);
+  const rpes=[];done.forEach(s=>Object.entries(s.rpe||{}).forEach(([k,v])=>{if(ids.has(k)&&num(v)!=null)rpes.push(num(v))}));
+  const totLoad=P.reduce((a,p)=>{const m=loadMap(p.id);return a+Object.entries(m).filter(([d])=>inP(d)).reduce((x,[,v])=>x+v,0)},0);
+  const Ms=Object.values(S.matches).filter(g=>inP(g.date)&&(!one||g.stats?.[one.id])).sort((a,b)=>a.date.localeCompare(b.date));
+  const W=Ms.filter(g=>+g.gf>+g.ga).length,Dr=Ms.filter(g=>g.gf!=null&&+g.gf===+g.ga).length,Lo=Ms.filter(g=>+g.gf<+g.ga).length;
+  const Wl=Object.values(S.wellness).filter(w=>ids.has(w.pid)&&inP(w.date)),rd=Wl.map(readiness).filter(x=>x!=null),avgR=rd.length?Math.round(rd.reduce((a,b)=>a+b,0)/rd.length):null;
+  const inj=[];P.forEach(p=>(p.injuries||[]).forEach(i=>inj.push({...i,p})));const injP=inj.filter(i=>inP(i.date)),injA=inj.filter(i=>!i.done&&(!i.back||i.back>=today()));
+  const RT=Object.values(S.rtp).filter(r=>ids.has(r.pid)&&(r.status!=='Tamamlandı'||inP(r.start)||Object.values(r.steps||{}).some(inP)));
+  const B=[];const kp=(l,v,s='')=>`<div class="rp-kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  /* 1 özet */
+  if(one){const a=ageAt(one.birth||'');B.push(`<div class="rp-hero"><div class="rp-ph">${one.photo?`<img src="${esc(one.photo)}" alt="">`:esc(initials(one))}</div><div style="flex:1"><div class="rp-nm">${esc(fullName(one))}</div><div class="mute" style="margin-top:4px">${a?Math.floor(a)+' yaş · ':''}${esc(one.group||'')}${one.pos?' · '+esc(one.pos):''}${one.club?' · '+esc(one.club):''}</div><div class="rp-chips"><span class="rp-chip y">${ucat(one)}</span><span class="rp-chip">${esc(label)}</span></div></div></div>`)}
+  B.push(`<div class="rp-kpis">${kp('Seans',Ss.length,done.length+' tamamlandı')}${kp('Antrenman süresi',Math.round(mins/60*10)/10+' sa',mins+' dk')}${kp('Ortalama RPE',rpes.length?f1(rpes.reduce((a,b)=>a+b,0)/rpes.length):'—','0–10 zorluk')}${kp('Toplam yük',Math.round(totLoad)+' AU','RPE × dakika')}${kp('Maç',Ms.length,Ms.length?`${W}G ${Dr}B ${Lo}M`:'')}${kp('Hazır olma',avgR==null?'—':'%'+avgR,rd.length+' anket')}</div>`);
+  /* 2 haftalık yük */
+  const wk=[];for(let s=monday(from);s<=to;s=addD(s,7)){let t=0,n=0;for(const p of P){const m=loadMap(p.id);for(let k=0;k<7;k++){const d=addD(s,k);if(inP(d))t+=m[d]||0}}n=Ss.filter(x=>x.date>=s&&x.date<=addD(s,6)).length;wk.push({l:fdate(s).slice(0,5),v:one?t:(P.length?t/P.length:0),n})}
+  B.push(`<div class="rp-box"><h4>Haftalık antrenman yükü${one?'':' (oyuncu başına ortalama)'}</h4>${rColumns(wk.map(x=>({l:x.l,v:x.v})),'AU = RPE × dakika. Haftadan haftaya %10–15’ten fazla artış önerilmez.')}</div>`);
+  /* 3 odak ve drill kategorileri */
+  const foc={};Ss.forEach(s=>(s.focus||[]).forEach(f=>foc[f]=(foc[f]||0)+1));
+  const cat={},used={};Ss.forEach(s=>(s.drills||[]).forEach(x=>{const d=drillById(x.did)||{cat:'Diğer'};cat[d.cat]=(cat[d.cat]||0)+(num(x.dur)||0);const k=x.name;used[k]=used[k]||{n:0,m:0,c:d.cat};used[k].n++;used[k].m+=num(x.dur)||0}));
+  B.push(`<div class="rp-two"><div class="rp-box"><h4>Antrenman odağı</h4>${Object.keys(foc).length?rBars(Object.entries(foc).sort((a,b)=>b[1]-a[1]).map(([l,v],i)=>({l,v,y:i===0})),v=>v+' seans'):'<p class="mute">Seanslara odak seçilmemiş.</p>'}</div>
+   <div class="rp-box"><h4>Drill kategorilerine göre süre</h4>${Object.keys(cat).length?rBars(Object.entries(cat).sort((a,b)=>b[1]-a[1]).map(([l,v],i)=>({l,v,y:i===0})),v=>v+' dk'):'<p class="mute">Seanslara drill eklenmemiş.</p>'}</div></div>`);
+  const U=Object.entries(used).sort((a,b)=>b[1].n-a[1].n).slice(0,10);
+  if(U.length)B.push(`<div class="rp-box"><h4>En çok kullanılan drill’ler (kütüphane)</h4><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:${RC.mute};text-align:left"><th style="padding:4px 0">Drill</th><th>Kategori</th><th style="text-align:right">Kez</th><th style="text-align:right">Toplam</th></tr>${U.map(([n,x])=>`<tr style="border-top:1px solid ${RC.line}"><td style="padding:5px 0"><b>${esc(n)}</b></td><td>${esc(x.c)}</td><td style="text-align:right">${x.n}</td><td style="text-align:right">${x.m} dk</td></tr>`).join('')}</table></div>`);
+  /* 4 oyuncu yük tablosu (takım) ya da oyuncu yük özeti */
+  if(!one){const rows=P.map(p=>{const l=loadStats(p.id,to),z=acwrZone(l.acwr),att=Ss.filter(s=>(s.players||[]).includes(p.id)).length,rr=Object.values(S.wellness).filter(w=>w.pid===p.id&&inP(w.date)).map(readiness).filter(x=>x!=null);return{p,l,z,att,rr:rr.length?Math.round(rr.reduce((a,b)=>a+b,0)/rr.length):null}});
+    B.push(`<div class="rp-box"><h4>Oyuncu yük ve hazır olma tablosu · ${fdate(to)} itibarıyla</h4><table style="width:100%;border-collapse:collapse;font-size:11.5px"><tr style="color:${RC.mute};text-align:left"><th style="padding:4px 0">Oyuncu</th><th style="text-align:right">Seans</th><th style="text-align:right">Akut</th><th style="text-align:right">Kronik</th><th>ACWR</th><th style="text-align:right">Monotoni</th><th style="text-align:right">Hazır</th></tr>
+     ${rows.map(r=>`<tr style="border-top:1px solid ${RC.line}"><td style="padding:5px 0"><b>${esc(fullName(r.p))}</b></td><td style="text-align:right">${r.att}</td><td style="text-align:right">${Math.round(r.l.acute)}</td><td style="text-align:right">${Math.round(r.l.chronic)}</td><td>${r.l.acwr==null?'—':rChip(r.l.acwr.toFixed(2)+' '+r.z[0],r.z[1])}</td><td style="text-align:right;${r.l.mono>2?'color:'+RC.bad:''}">${r.l.mono==null?'—':r.l.mono.toFixed(2)}</td><td style="text-align:right;${r.rr!=null&&r.rr<60?'color:'+RC.bad:''}">${r.rr==null?'—':'%'+r.rr}</td></tr>`).join('')}</table>
+     <div class="small mute" style="margin-top:6px">ACWR: son 7 günün yükü / son 28 günün haftalık ortalaması. 0,8–1,3 ideal, 1,5 üzeri ani yük artışı. Rehber niteliğindedir.</div></div>`)}
+  else{const l=loadStats(one.id,to),z=acwrZone(l.acwr),mx=Math.max(1,...l.days);
+    B.push(`<div class="rp-box"><h4>Yük durumu · ${fdate(to)} itibarıyla</h4><div class="rp-chips" style="margin:0 0 8px">${rChip('Akut '+Math.round(l.acute)+' AU')}${rChip('Kronik '+Math.round(l.chronic)+' AU')}${l.acwr==null?'':rChip('ACWR '+l.acwr.toFixed(2)+' · '+z[0],z[1])}${l.mono==null?'':rChip('Monotoni '+l.mono.toFixed(2),l.mono>2?'bad':'')}</div>
+     ${rColumns(l.days.map((v,i)=>({l:i%7===0?fdate(addD(to,i-27)).slice(0,5):'',v,c:v>0?(i>=21?RC.y:'#111'):'#ddd'})),'Son 28 gün, günlük yük (sarı: son 7 gün)',150)}</div>`)}
+  /* 5 hazır olma eğrisi */
+  const byDay={};Wl.forEach(w=>{const r=readiness(w);if(r!=null)(byDay[w.date]=byDay[w.date]||[]).push(r)});
+  const rp=Object.keys(byDay).sort().map(d=>({l:fdate(d).slice(0,5),v:Math.round(byDay[d].reduce((a,b)=>a+b,0)/byDay[d].length)}));
+  const sleep=Wl.map(w=>num(w.sleepH)).filter(x=>x!=null),pains=Wl.filter(w=>w.pain);
+  B.push(`<div class="rp-box"><h4>Hazır olma eğilimi${one?'':' (takım ortalaması)'}</h4>${rLine(rp,0,100,[75,100])}<div class="small mute" style="margin-top:4px">Yeşil bant: iyi (%75+). Kırmızı nokta: %60 altı gün. ${sleep.length?'Ortalama uyku '+f1(sleep.reduce((a,b)=>a+b,0)/sleep.length)+' saat.':''} ${pains.length?pains.length+' ağrı bildirimi.':''}</div></div>`);
+  /* 6 maçlar */
+  if(Ms.length){const tot={};Ms.forEach(g=>Object.entries(g.stats||{}).forEach(([k,st])=>{if(!ids.has(k))return;const t=tot[k]||(tot[k]={min:0,g:0,a:0,sh:0,sot:0,r:[]});t.min+=num(st.min)||0;t.g+=num(st.g)||0;t.a+=num(st.a)||0;t.sh+=num(st.sh)||0;t.sot+=num(st.sot)||0;if(num(st.rating))t.r.push(num(st.rating))}));
+    B.push(`<div class="rp-two"><div class="rp-box"><h4>Maç sonuçları</h4>${Ms.map(g=>`<div class="rp-rec" style="padding:5px 0"><span style="flex:1">${fdate(g.date)} · <b>${esc(g.opp||'Rakip')}</b> <span class="mute">${esc(g.comp||'')}</span></span>${rChip((g.gf??'-')+' – '+(g.ga??'-'),+g.gf>+g.ga?'ok':+g.gf<+g.ga?'bad':'')}</div>`).join('')}</div>
+     <div class="rp-box"><h4>${one?'Maç istatistikleri':'Gol ve asist'}</h4>${one&&tot[one.id]?(()=>{const t=tot[one.id];return`<div class="rp-kpis" style="grid-template-columns:repeat(3,1fr)">${kp('Dakika',t.min)}${kp('Gol',t.g)}${kp('Asist',t.a)}${kp('Şut',t.sh+' ('+t.sot+')','isabetli')}${kp('Ort. puan',t.r.length?f1(t.r.reduce((a,b)=>a+b,0)/t.r.length):'—')}</div>`})():rBars(Object.entries(tot).map(([k,t])=>({l:pName(k),v:t.g+t.a})).filter(x=>x.v).sort((a,b)=>b.v-a.v).slice(0,8).map((x,i)=>({...x,y:i===0})),v=>v+' G+A')||'<p class="mute">Gol ya da asist yok.</p>'}</div></div>`)}
+  /* 7 sakatlık ve protokoller */
+  B.push(`<div class="rp-two"><div class="rp-box"><h4>Sakatlık</h4>${injA.length?injA.map(i=>`<div class="rp-rec" style="padding:5px 0"><span class="rp-dot" style="background:${RC.bad}"></span><span><b>${esc(fullName(i.p))}</b> · ${esc(i.part)} · ${esc(i.kind)} <span class="mute">· ${fdate(i.date)}, ${days(i.date,today())} gün</span></span></div>`).join(''):'<p class="ok" style="margin:0">Tedavisi süren sakatlık yok.</p>'}
+   ${injP.length?`<div class="small mute" style="margin-top:8px">Bu dönemde ${injP.length} yeni sakatlık: ${Object.entries(injP.reduce((o,i)=>(o[i.part]=(o[i.part]||0)+1,o),{})).map(([k,v])=>k+' '+v).join(', ')}.</div>`:''}</div>
+   <div class="rp-box"><h4>Sahaya dönüş protokolleri</h4>${RT.length?RT.map(r=>{const st=RTPS[r.type]?.steps||[],dn=Object.keys(r.steps||{}).length;return`<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span><b>${esc(pName(r.pid))}</b> · ${esc(r.type)}</span><b>${dn}/${st.length}</b></div><div class="rp-bar"><i class="${dn===st.length?'':'y'}" style="width:${st.length?dn/st.length*100:0}%;${dn===st.length?'background:'+RC.ok:''}"></i></div><div class="small mute">${dn<st.length?'Sıradaki: '+esc(st[dn]):'Tamamlandı'}</div></div>`}).join(''):'<p class="mute" style="margin:0">Protokol yok.</p>'}</div></div>`);
+  /* 8 sürat profili */
+  const fvs=P.map(p=>({p,fv:fvProfile(p)})).filter(x=>x.fv);
+  if(fvs.length){if(one){const fv=fvs[0].fv;B.push(`<div class="rp-box"><h4>Sürat profili (kuvvet-hız) · ${fdate(fv.date)}</h4><div class="rp-chips" style="margin:0 0 6px">${rChip('Vmax '+fv.vmax.toFixed(2)+' m/s · '+(fv.vmax*3.6).toFixed(1)+' km/sa')}${rChip('F0 '+fv.F0.toFixed(1)+' N/kg')}${rChip('Pmax '+fv.Pmax.toFixed(1)+' W/kg')}</div>${svgFix(fvChart(fv)).replace(/var\(--[a-z]+\)/g,RC.mute)}</div>`)}
+    else B.push(`<div class="rp-box"><h4>Sürat profili · maksimal hız</h4>${rBars(fvs.sort((a,b)=>b.fv.vmax-a.fv.vmax).map((x,i)=>({l:fullName(x.p),v:x.fv.vmax*3.6,y:i<3})),v=>v.toFixed(1)+' km/sa')}</div>`)}
+  /* 9 öneriler */
+  const rec=[];
+  P.forEach(p=>{const l=loadStats(p.id,to);if(l.acwr!=null&&l.acwr>1.5)rec.push(`<b>${esc(fullName(p))}</b>: yük oranı ${l.acwr.toFixed(2)}. Önümüzdeki hafta toplam yükü %20–30 azaltın, yüksek yoğunluklu sprint hacmini sınırlayın.`);
+    if(l.mono!=null&&l.mono>2)rec.push(`<b>${esc(fullName(p))}</b>: monotoni ${l.mono.toFixed(2)}. Hafif ve yoğun günleri dönüşümlü planlayın, haftada en az bir tam dinlenme günü bırakın.`);
+    const m=(()=>{const t=testsOf(p).filter(x=>x.sh).pop();return t?maturity(p,t):null})();if(m&&Math.abs(m.o)<=1)rec.push(`<b>${esc(fullName(p))}</b>: büyüme atağı döneminde. Sıçrama ve sprint hacmini düşük tutun, mobilite ve teknik çalışmaya ağırlık verin.`)});
+  if(rd.length&&avgR<70)rec.push('Ortalama hazır olma %'+avgR+'. Uyku süresi ve okul yükü konusunda velilerle konuşun; yoğun seans öncesi anketi mutlaka yapın.');
+  if(Ss.length&&!Object.keys(foc).includes('Sakatlık önleme')&&!Object.keys(cat).includes('Isınma ve önleme'))rec.push('Bu dönemde sakatlık önleme çalışması yok. Haftada en az iki kez FIFA 11+ Kids ısınması ya da Nordic/Copenhagen egzersizi ekleyin.');
+  const rep={};injP.forEach(i=>rep[i.part]=(rep[i.part]||0)+1);Object.entries(rep).filter(([,v])=>v>=2).forEach(([k,v])=>rec.push(`${esc(k)} bölgesinde ${v} sakatlık. Bu bölgeye yönelik önleme egzersizlerini programa alın.`));
+  if(done.length<Ss.length)rec.push(`${Ss.length-done.length} seansın RPE’si girilmemiş. Yük takibinin doğru olması için her seanstan sonra RPE’yi kaydedin.`);
+  if(!rec.length)rec.push('Yük, hazır olma ve sakatlık göstergeleri dengeli görünüyor. Mevcut planı sürdürün ve testleri 6–8 haftada bir tekrarlayın.');
+  rec.forEach((r,i)=>B.push(`${i===0?'<h4>Öneriler</h4>':''}<div class="rp-rec" style="margin-top:${i?-18:0}px"><span class="rp-dot"></span><span>${r}</span></div>`));
+  B.push(`<!--opt--><div style="display:flex;justify-content:space-between;gap:30px;margin-top:18px;font-size:12px"><div style="flex:1;border-top:1px solid #111;padding-top:6px">Antrenör</div><div style="flex:1;border-top:1px solid #111;padding-top:6px">Tarih: ${fdate(today())}</div></div>`);
+  return B;
+}
+function sahaReport(pid,k,from,to){
+  const [f,t,label]=periodOf(k,from,to),one=pid?S.players[pid]:null;
+  const title=one?'Antrenman raporu · '+fullName(one):'Takım antrenman raporu';
+  pdfDialog(title,(one?slug(fullName(one)):'takim')+'-antrenman-raporu-'+today()+'.pdf',()=>makeDocPdf({title:one?'Oyuncu antrenman raporu':'Antrenman raporu',short:one?fullName(one):'Antrenman raporu',sub:'EPA SAHA · '+label,icon:WSICON.saha,band:'linear-gradient(90deg,#0f2a1c,#111)',brand:'EPA SAHA',
+    right:`Dönem<br><b style="color:#fff;font-size:14px">${fdate(f)} – ${fdate(t)}</b>`,blocks:sahaReportBlocks(pid,f,t,label)}));
 }
 
 /* Android: WhatsApp'tan gelen dosya EPA ile açıldığında */
