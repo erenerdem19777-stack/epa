@@ -73,6 +73,14 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--chip)}
 .brow .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .empty{text-align:center;padding:40px 16px;color:var(--mute)}
 .tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:14px 0}
+.sx{position:relative}
+.sxs.ml{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px);mask-image:linear-gradient(90deg,transparent,#000 56px)}
+.sxs.mr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
+.sxs.ml.mr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent)}
+.sxb{position:absolute;top:50%;transform:translateY(-50%);z-index:2;display:none;align-items:center;justify-content:center;width:34px;height:34px;min-height:0!important;padding:0!important;border-radius:50%!important;background:var(--acc,#ffd100);color:#111;border:0;box-shadow:0 2px 10px #0006;font:700 22px/1 system-ui,sans-serif;cursor:pointer}
+.sxb.l{left:0}.sxb.r{right:0}.sx.ml>.sxb.l,.sx.mr>.sxb.r{display:flex}
+.sx>.tabs+.sxb,.sx>.tabs~.sxb{width:30px;height:30px;font-size:19px}
+@keyframes sxn{0%,100%{transform:translateY(-50%)}50%{transform:translateY(-50%) translateX(4px)}}.sx.mr>.sxb.r.nudge{animation:sxn .7s ease-in-out 3}
 .tabs button{border:0;border-radius:8px 8px 0 0;background:none;flex:none}.tabs button.on{background:var(--chip);font-weight:600}
 dialog{border:0;border-radius:16px;padding:0;background:var(--card);color:var(--ink);width:min(920px,100vw - 16px);max-height:calc(100dvh - 16px)}
 dialog::backdrop{background:#0008}
@@ -1141,7 +1149,7 @@ function dersView(){
      <button class="sm" data-le="${l.id}">Düzenle</button></div>`};
   V(`<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Ders planı</h2><button class="a" id="lNew">+ Ders ekle</button></div>
   <div class="card" style="margin-bottom:12px;padding:10px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="sm" id="lPrev" aria-label="Önceki hafta">‹</button><b>${fdate(mon)} – ${fdate(addD(mon,6))}</b><button class="sm" id="lNext" aria-label="Sonraki hafta">›</button></div>
-   <div class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${WDAYS.map((n,i)=>{const x=addD(mon,i),c=lessonsOn(x).length,on=!wk&&x===d;return`<button data-ld="${x}" style="flex-direction:column;gap:2px;padding:8px 2px;min-height:64px;${on?'background:var(--ink);color:#fff;border-color:var(--ink)':''}${x===today()&&!on?';border-color:var(--acc);border-width:2px':''}"><span class="small" style="${on?'color:#fff':''}">${n}</span><b>${x.slice(8)}</b><span class="small" style="opacity:.8">${c?c+' ders':'—'}</span></button>`}).join('')}</div>
+   <div class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${WDAYS.map((n,i)=>{const x=addD(mon,i),c=lessonsOn(x).length,on=!wk&&x===d;return`<button data-ld="${x}" style="flex-direction:column;gap:2px;padding:8px 2px;min-height:64px;${on?'background:var(--ink);color:var(--bg);border-color:var(--ink)':''}${x===today()&&!on?';border-color:var(--acc);border-width:2px':''}"><span class="small" style="${on?'color:var(--bg)':''}">${n}</span><b>${x.slice(8)}</b><span class="small" style="opacity:.8">${c?c+' ders':'—'}</span></button>`}).join('')}</div>
    <div class="row" style="margin-top:10px;justify-content:space-between"><label class="ck" style="min-height:36px"><input type="checkbox" id="f_lw" ${wk?'checked':''}>Bütün haftayı göster</label><span class="row"><input type="date" id="f_ld" value="${d}" style="max-width:170px" aria-label="Gün"><button id="xD">Günü Excel'e aktar</button><button class="p" id="xW">Haftayı Excel'e aktar</button></span></div></div>
   ${days.map(x=>{const L=lessonsOn(x);return`${wk?`<h3 style="margin:16px 0 8px">${WDAYL[wdOf(x)]} · ${fdate(x)}</h3>`:`<h3 style="margin:16px 0 8px">${WDAYL[wd]}, ${fdate(d)} · ${L.length} ders · ${L.reduce((s,l)=>s+(l.players||[]).length,0)} oyuncu</h3>`}
    ${L.length?L.map(card).join(''):`<div class="card empty" style="padding:14px">${wk?'Ders yok.':'Bu gün için ders yok. <button class="sm a" data-nl="'+x+'">+ Ders ekle</button>'}</div>`}`}).join('')}`);
@@ -1153,6 +1161,21 @@ function dersView(){
   $('#xD').onclick=()=>lessonsXlsx(d,d,WDAYL[wd]+', '+fdate(d));$('#xW').onclick=()=>lessonsXlsx(mon,addD(mon,6),fdate(mon)+' – '+fdate(addD(mon,6)));
 }
 
+/* ---------- yana kayan sekme satırları: kenar gölgesi, ‹ › okları, açık sekmeyi ortala ---------- */
+function sxUpd(s){const w=s.parentElement,l=s.scrollLeft>4,r=s.scrollLeft+s.clientWidth<s.scrollWidth-4;for(const e of[s,w]){e.classList.toggle('ml',l);e.classList.toggle('mr',r)}}
+function scrollHints(){
+  document.querySelectorAll('nav,.tabs').forEach(s=>{
+    if(!s.classList.contains('sxs')){const w=document.createElement('div');w.className='sx';s.before(w);w.append(s);s.classList.add('sxs');
+      for(const [c,t,d] of [['l','‹',-1],['r','›',1]]){const b=document.createElement('button');b.type='button';b.className='sxb '+c;b.textContent=t;b.tabIndex=-1;b.setAttribute('aria-label',d<0?'Sola kaydır':'Sağa kaydır');b.onclick=e=>{e.preventDefault();e.stopPropagation();s.scrollBy({left:d*s.clientWidth*.7,behavior:'smooth'})};w.append(b)}
+      s.addEventListener('scroll',()=>sxUpd(s),{passive:true})}
+    const on=s.querySelector('.on');const key=on?(on.getAttribute('href')||on.textContent):'';
+    if(on&&s.dataset.sxOn!==key&&s.scrollWidth>s.clientWidth){s.dataset.sxOn=key;const a=on.getBoundingClientRect(),n=s.getBoundingClientRect();s.scrollLeft=Math.max(0,s.scrollLeft+(a.left-n.left)-(s.clientWidth-a.width)/2)}
+    sxUpd(s)});
+  /* oturumda bir kez: menü sığmıyorsa sağ ok birkaç kez kıpırdar ki kayabildiği fark edilsin */
+  const nv=document.getElementById('nav');
+  if(nv&&nv.offsetParent&&nv.scrollWidth>nv.clientWidth+4&&!sessionStorage.getItem('epa-sxn')){try{sessionStorage.setItem('epa-sxn','1')}catch(e){}nv.parentElement.querySelector('.sxb.r')?.classList.add('nudge')}
+}
+{let q=0;const go=()=>{if(!q){q=1;requestAnimationFrame(()=>{q=0;scrollHints()})}};new MutationObserver(go).observe(document.body,{childList:true,subtree:true});addEventListener('resize',go);addEventListener('load',go)}
 /* Android: WhatsApp'tan gelen dosya EPA ile açıldığında */
 window.epaIncoming=text=>{
   let from='';try{from=JSON.parse(text).from||''}catch(e){}
@@ -1566,7 +1589,7 @@ yoklama(){
   V(`<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Yoklama</h2></div>
   <div class="tabs" style="margin-bottom:12px">${[ALL,...g].map(s=>`<button data-ag="${esc(s)}" class="${UI.ag===s?'on':''}">${esc(s)}</button>`).join('')}</div>
   <div class="card" style="margin-bottom:12px;padding:10px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="sm" id="wPrev" aria-label="Önceki hafta">‹</button><b>${fdate(mon)} – ${fdate(addD(mon,6))}</b><button class="sm" id="wNext" aria-label="Sonraki hafta">›</button></div>
-   <div class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${WDAYS.map((n,i)=>{const d=addD(mon,i),c=G.filter(p=>comes(p,i)).length,on=d===UI.ad;return`<button data-wd="${d}" style="flex-direction:column;gap:2px;padding:8px 2px;min-height:64px;${on?'background:var(--ink);color:#fff;border-color:var(--ink)':''}${d===today()&&!on?';border-color:var(--acc);border-width:2px':''}"><span class="small" style="${on?'color:#fff':''}">${n}</span><b>${d.slice(8)}</b><span class="small" style="opacity:.8">${c} kişi</span></button>`}).join('')}</div>
+   <div class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${WDAYS.map((n,i)=>{const d=addD(mon,i),c=G.filter(p=>comes(p,i)).length,on=d===UI.ad;return`<button data-wd="${d}" style="flex-direction:column;gap:2px;padding:8px 2px;min-height:64px;${on?'background:var(--ink);color:var(--bg);border-color:var(--ink)':''}${d===today()&&!on?';border-color:var(--acc);border-width:2px':''}"><span class="small" style="${on?'color:var(--bg)':''}">${n}</span><b>${d.slice(8)}</b><span class="small" style="opacity:.8">${c} kişi</span></button>`}).join('')}</div>
    <div class="row" style="margin-top:10px;justify-content:space-between"><span><b>${WDAYL[wd]}, ${fdate(UI.ad)}</b> · ${L.length} oyuncu</span><span class="row"><label class="ck" style="min-height:36px"><input type="checkbox" id="f_od" ${UI.onlyDay?'checked':''}>Yalnızca bu gün gelecekler</label><input type="date" id="f_ad" value="${UI.ad}" style="max-width:170px" aria-label="Tarih"></span></div>
    ${UI.onlyDay&&noDays.length?`<p class="small warn" style="margin:6px 0 0">${noDays.length} oyuncunun antrenman günleri seçilmemiş; bu listede görünmezler. Oyuncu kartı › Düzenle › Antrenmana geleceği günler.</p>`:''}</div>
   <div class="card">${L.length?`<div class="row" style="justify-content:flex-end;margin-bottom:4px"><button class="sm" id="allG">Hepsi geldi</button></div>`+L.map(p=>`<div class="row att" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><div class="who">${avatar(p)}<div><b>${esc(fullName(p))}</b><div class="small mute">${UI.ag===ALL?esc(p.group||'Grup yok')+' · ':''}Katılım %${attStats(p.id,60).pct??'—'} (60 gün)</div></div></div>
